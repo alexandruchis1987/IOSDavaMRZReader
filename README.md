@@ -168,6 +168,8 @@ It happens at activation and then at most once an hour while the app is in use. 
 
 Open `Example/MRZKitExample.xcodeproj`, set your team, change the bundle identifier to the one your serial was issued for, and put the serial in `MRZKitExampleApp.swift`. The app has two buttons: scan with the camera, and choose a photo.
 
+The example reports its own crashes with Firebase Crashlytics, configured by `GoogleService-Info.plist` for the bundle identifier `com.example.MRZKitExample`. This is part of the example only: MRZKit does not contain or need Firebase. If you change the bundle identifier, replace that file with one from your own Firebase project, or remove the `FirebaseApp.configure()` call.
+
 ## Support
 
 Serials, licence questions and bug reports: open an issue in this repository or use the contact you received with your serial.
