@@ -10,8 +10,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "MRZKit",
-            url: "https://github.com/alexandruchis1987/IOSDavaMRZReader/releases/download/0.9.0/MRZKit.xcframework.zip",
-            checksum: "ed22c71c0e9c2e7cf2bfa1a866d9648cd106e1adc8ed3bde1cd379ae43d080f7"
+            url: "https://github.com/alexandruchis1987/IOSDavaMRZReader/releases/download/0.9.1/MRZKit.xcframework.zip",
+            checksum: "4dddbb89443abaddbf1cb2ac39d52e08d0410fcc0370f3052793d6d30abf8b6f"
         ),
     ]
 )

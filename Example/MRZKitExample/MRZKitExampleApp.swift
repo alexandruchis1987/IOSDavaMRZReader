@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct MRZKitExampleApp: App {
     /// The MRZKit serial issued for this app's bundle identifier.
-    static let licenseSerial = "YOUR-SERIAL"
+    static let licenseSerial = "MRZ-JP5CW-M1407-PH0PS-ZDR0A"
 
     init() {
         // Safe to call at every launch: it only contacts the licence server when

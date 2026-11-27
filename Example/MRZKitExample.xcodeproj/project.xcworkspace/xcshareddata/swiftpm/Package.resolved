@@ -1,0 +1,15 @@
+{
+  "originHash" : "d64121bac644942761f15ef02e77f545a6633a5a812763b18dc1df2ad82bbb3a",
+  "pins" : [
+    {
+      "identity" : "iosdavamrzreader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/alexandruchis1987/IOSDavaMRZReader",
+      "state" : {
+        "revision" : "7ad9de3624f2343f60de34810a9b2cbb5485e151",
+        "version" : "0.9.0"
+      }
+    }
+  ],
+  "version" : 3
+}

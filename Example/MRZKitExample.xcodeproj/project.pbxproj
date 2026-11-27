@@ -101,7 +101,7 @@
 			mainGroup = DA0000000000000000000004;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				DA0000000000000000000103 /* XCLocalSwiftPackageReference ".." */,
+				DA0000000000000000000103 /* XCRemoteSwiftPackageReference "IOSDavaMRZReader" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DA0000000000000000000005 /* Products */;
@@ -177,7 +177,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 2ELP8CLFJ6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "MRZ Scanner";
@@ -203,7 +203,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 2ELP8CLFJ6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "MRZ Scanner";
@@ -247,16 +247,21 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		DA0000000000000000000103 /* XCLocalSwiftPackageReference ".." */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ..;
+/* Begin XCRemoteSwiftPackageReference section */
+		DA0000000000000000000103 /* XCRemoteSwiftPackageReference "IOSDavaMRZReader" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/alexandruchis1987/IOSDavaMRZReader";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
 		};
-/* End XCLocalSwiftPackageReference section */
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		DA0000000000000000000102 /* MRZKit */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = DA0000000000000000000103 /* XCRemoteSwiftPackageReference "IOSDavaMRZReader" */;
 			productName = MRZKit;
 		};
 /* End XCSwiftPackageProductDependency section */
