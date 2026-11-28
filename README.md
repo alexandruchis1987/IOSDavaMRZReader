@@ -171,6 +171,29 @@ Open `Example/MRZKitExample.xcodeproj`, set your team, change the bundle identif
 
 The example reports its own crashes with Firebase Crashlytics, configured by `GoogleService-Info.plist` for the bundle identifier `com.example.MRZKitExample`. This is part of the example only: MRZKit does not contain or need Firebase. If you change the bundle identifier, replace that file with one from your own Firebase project, or remove the `FirebaseApp.configure()` call.
 
+## Troubleshooting
+
+MRZKit writes to the device log. Every line starts with `[MRZKit]`.
+
+- By default it writes only problems: an activation that failed and why, a licence that expired or was revoked, a scan that was refused, a failure of text recognition or of the Keychain.
+- With the debug level it writes every step: what was sent to the licence server and what it answered, when the licence is valid until, and for every scan the image size, how much text was found, the document format and which checks failed.
+
+```swift
+try? await MRZLicense.activate(serial: "MRZ-XXXXX-XXXXX-XXXXX-XXXXX", logLevel: .debug)
+```
+
+When something does not work, activate with `.debug`, run the app from Xcode, reproduce the problem, type `MRZKit` in the filter field of the console, and send us those lines:
+
+```
+[MRZKit] activate: MRZKit 0.9.2, ios Version 18.1 (Build 22B83), bundle identifier com.yourcompany.app, serial …XXXXX (27 characters), installation 1c9e02ab
+[MRZKit] asking the licence server: v1/activate
+[MRZKit] the licence server answered HTTP 403 in 212 ms
+[MRZKit] activation failed: the serial …XXXXX (27 characters) was not issued for bundle identifier com.yourcompany.app
+[MRZKit] scan refused: the licence is not activated (MRZLicense.activate has not succeeded yet). Further scans are refused without another line until this changes.
+```
+
+The log never holds anything read from a document, and of the serial only the last five characters. The debug level writes several lines per scan, so use the default in the build you publish.
+
 ## Support
 
 Serials, licence questions and bug reports: open an issue in this repository or use the contact you received with your serial.
