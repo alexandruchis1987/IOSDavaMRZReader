@@ -185,7 +185,7 @@ try? await MRZLicense.activate(serial: "MRZ-XXXXX-XXXXX-XXXXX-XXXXX", logLevel: 
 When something does not work, activate with `.debug`, run the app from Xcode, reproduce the problem, type `MRZKit` in the filter field of the console, and send us those lines:
 
 ```
-[MRZKit] activate: MRZKit 0.9.2, ios Version 18.1 (Build 22B83), bundle identifier com.yourcompany.app, serial …XXXXX (27 characters), installation 1c9e02ab
+[MRZKit] activate: MRZKit 0.9.3, ios Version 18.1 (Build 22B83), bundle identifier com.yourcompany.app, serial …XXXXX (27 characters), installation 1c9e02ab
 [MRZKit] asking the licence server: v1/activate
 [MRZKit] the licence server answered HTTP 403 in 212 ms
 [MRZKit] activation failed: the serial …XXXXX (27 characters) was not issued for bundle identifier com.yourcompany.app
