@@ -10,6 +10,8 @@ struct HomeView: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var isReadingPhoto = false
     @State private var message: String?
+    /// A short notice shown over the result and gone by itself after a few seconds.
+    @State private var toast: String?
 
     var body: some View {
         NavigationStack {
@@ -28,11 +30,34 @@ struct HomeView: View {
             .safeAreaInset(edge: .bottom) { actions }
         }
         .fullScreenCover(isPresented: $isScannerPresented) {
-            ScannerView { scanned in
+            ScannerView { scanned, nameWasContested in
                 result = scanned
                 message = nil
                 isScannerPresented = false
+                // The camera frames disagreed on the name: a notice, not an alert.
+                withAnimation { toast = nameWasContested ? "Please double-check the name to make sure it is correct." : nil }
             }
+        }
+        .overlay(alignment: .top) {
+            if let toast {
+                Label(toast, systemImage: "person.text.rectangle")
+                    .font(.subheadline.weight(.medium))
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .onTapGesture { withAnimation { self.toast = nil } }
+                    .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .task(id: toast) {
+            guard toast != nil else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { withAnimation { toast = nil } }
         }
         .onChange(of: pickedPhoto) { _, item in
             guard let item else { return }

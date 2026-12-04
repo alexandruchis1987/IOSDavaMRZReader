@@ -107,9 +107,34 @@ func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBu
 }
 ```
 
-`orientation` says how the frame must be turned to be upright; for the back camera of a phone held in portrait without rotating the connection that is `.right`. For a dependable reading from video, accept a result only when `isValid` is true, and preferably when two consecutive frames give the same result.
+`orientation` says how the frame must be turned to be upright; for the back camera of a phone held in portrait without rotating the connection that is `.right`.
 
-The [Example](Example) app has a complete camera screen (`CameraScanner.swift`, `ScannerView.swift`) and a photo picker that you can copy.
+### Confirming a reading across frames
+
+A single frame can be misread, so do not accept the first result from video. The snippet above is the bare minimum; for a dependable reading, let several frames agree. The example app does this in `FrameVotes.swift`, a small file without dependencies that you can copy as it is:
+
+```swift
+private var votes = FrameVotes<MRZResult>.forDocuments()   // one per scan, used on the frame queue
+
+func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer,
+                   from connection: AVCaptureConnection) {
+    guard let frame = CMSampleBufferGetImageBuffer(sampleBuffer),
+          let result = try? scanner.scan(pixelBuffer: frame, orientation: .right),
+          let decision = votes.add(result) else { return }
+    // Hand `decision.reading` to the main thread and stop the session.
+    // If `decision.nameWasContested` is true, ask the user to check the name.
+}
+```
+
+What it does:
+
+- **Three identical frames** are needed for a reading that passed all its checks; six for any other reading, which you should show with a warning.
+- **Frames that disagree on the name** hold the scan back. The document number and the dates are covered by check digits, the names are not: a filler read as a letter can turn `JORGE ALBERTO` into `JORGEKALBERTO` in some frames and not in others, and every one of those readings is valid. When valid readings of the same document differ in the name, the scan goes on until one name is well ahead (four frames to one, six to two).
+- **A name that stays in doubt** is accepted after four seconds all the same, with `nameWasContested` set. Show the user a short notice then, such as "Please double-check the name".
+
+On a document that reads the same in every frame none of this costs time beyond the third frame. It cannot help when every frame carries the same misreading, which is why names that matter should always be shown to the user.
+
+The [Example](Example) app has a complete camera screen (`CameraScanner.swift`, `ScannerView.swift`, `FrameVotes.swift`) and a photo picker that you can copy.
 
 ## The result
 

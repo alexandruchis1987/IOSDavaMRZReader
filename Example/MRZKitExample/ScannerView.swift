@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Full-screen camera that closes itself as soon as an MRZ has been read.
 struct ScannerView: View {
-    let onResult: (MRZResult) -> Void
+    /// The reading, and whether the camera frames disagreed on the name (ask the user to check it).
+    let onResult: (MRZResult, Bool) -> Void
 
     @StateObject private var camera = CameraScanner()
     @Environment(\.dismiss) private var dismiss

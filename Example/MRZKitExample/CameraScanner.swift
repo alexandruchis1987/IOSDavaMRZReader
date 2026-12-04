@@ -20,8 +20,9 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     }
 
     let session = AVCaptureSession()
-    /// Called once, on the main queue, with the confirmed reading.
-    var onResult: ((MRZResult) -> Void)?
+    /// Called once, on the main queue, with the confirmed reading and whether the
+    /// frames disagreed on the name without one winning clearly (ask the user to check it).
+    var onResult: ((MRZResult, Bool) -> Void)?
 
     private let sessionQueue = DispatchQueue(label: "MRZKitExample.camera.session")
     private let frameQueue = DispatchQueue(label: "MRZKitExample.camera.frames")
@@ -30,15 +31,10 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private var isConfigured = false
 
     // Touched only on `frameQueue`.
-    private var votes: [MRZResult: Int] = [:]
+    /// Identical frames are needed before a reading is accepted, more of them while
+    /// the frames disagree on the name: see `FrameVotes`.
+    private var votes = FrameVotes<MRZResult>.forDocuments()
     private var isFinished = false
-
-    /// A fully check-digit-valid reading must be seen twice; the name line has no
-    /// check digit of its own, so agreement between frames is what protects it.
-    private let validVotesNeeded = 2
-    /// Documents with non-standard check digits, or a name line that keeps reading
-    /// badly, are accepted after many identical frames and shown with a warning.
-    private let partialVotesNeeded = 6
 
     func start() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -74,7 +70,7 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
                 self.isConfigured = true
             }
             self.frameQueue.async {
-                self.votes = [:]
+                self.votes.reset()
                 self.isFinished = false
             }
             self.session.startRunning()
@@ -145,17 +141,25 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         DispatchQueue.main.async { self.isSeeingMRZ = result != nil }
         guard let result else { return }
 
-        votes[result, default: 0] += 1
-        let isClean = result.isValid && result.hasWellFormedNames
-        let needed = isClean ? validVotesNeeded : partialVotesNeeded
-        guard votes[result, default: 0] >= needed else { return }
+        guard let decision = votes.add(result) else { return }
 
         isFinished = true
         DispatchQueue.main.async {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             self.isTorchOn = false
-            self.onResult?(result)
+            self.onResult?(decision.reading, decision.nameWasContested)
         }
         stop()
+    }
+}
+
+extension FrameVotes where Reading == MRZResult {
+    /// Votes on MRZ readings: the number and the dates say which document it is,
+    /// and a reading is clean when every check passed and the names look well formed.
+    static func forDocuments() -> FrameVotes {
+        FrameVotes(
+            document: { "\($0.documentNumber)|\($0.birthDate?.isoString ?? "")|\($0.expiryDate?.isoString ?? "")" },
+            names: { $0.surname + "|" + $0.givenNames },
+            isClean: { $0.isValid && $0.hasWellFormedNames })
     }
 }
