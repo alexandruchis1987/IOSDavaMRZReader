@@ -4,6 +4,8 @@ import SwiftUI
 /// Shows the fields read from a document's MRZ.
 struct ResultView: View {
     let result: MRZResult
+    /// The picture showed a reflection on the MRZ (worth saying when the checks failed).
+    var glareOnMRZ = false
 
     var body: some View {
         List {
@@ -14,6 +16,11 @@ struct ResultView: View {
                 )
                 .foregroundStyle(result.isValid ? .green : .orange)
                 .font(.subheadline.weight(.semibold))
+                if glareOnMRZ {
+                    Label("Glare on the machine readable zone — tilt the document and scan again", systemImage: "sun.max.trianglebadge.exclamationmark")
+                        .foregroundStyle(.orange)
+                        .font(.subheadline.weight(.semibold))
+                }
                 if !result.hasWellFormedNames {
                     Label("The name line was hard to read — check the names", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
@@ -45,7 +52,7 @@ struct ResultView: View {
                                     .background(.red.opacity(0.15), in: Capsule())
                                     .foregroundStyle(.red)
                             }
-                            Text(format(result.expiryDate))
+                            Text(result.hasNoExpiry ? "No expiry" : format(result.expiryDate))
                         }
                     }
                 }

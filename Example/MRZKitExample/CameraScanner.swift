@@ -14,6 +14,8 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     @Published private(set) var state: State = .starting
     /// True while frames contain something that looks like an MRZ but is not confirmed yet.
     @Published private(set) var isSeeingMRZ = false
+    /// A reflection lies on the MRZ of the frames that do not read.
+    @Published private(set) var isSeeingGlare = false
     @Published private(set) var hasTorch = false
     @Published var isTorchOn = false {
         didSet { applyTorch() }
@@ -35,6 +37,7 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     /// the frames disagree on the name: see `FrameVotes`.
     private var votes = FrameVotes<MRZResult>.forDocuments()
     private var isFinished = false
+    private var glareFrames = 0
 
     func start() {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -72,6 +75,7 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             self.frameQueue.async {
                 self.votes.reset()
                 self.isFinished = false
+                self.glareFrames = 0
             }
             self.session.startRunning()
             let hasTorch = self.device?.hasTorch ?? false
@@ -137,8 +141,15 @@ final class CameraScanner: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard !isFinished, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         // The licence is checked before the camera opens; a frame that cannot be scanned is skipped.
-        let result = try? scanner.scan(pixelBuffer: pixelBuffer)
-        DispatchQueue.main.async { self.isSeeingMRZ = result != nil }
+        let report = try? scanner.scanWithReport(pixelBuffer: pixelBuffer)
+        let result = report?.result
+        // One frame with glare is not worth a message; several in a row are.
+        glareFrames = report?.glareOnMRZ == true ? glareFrames + 1 : 0
+        let glare = glareFrames >= 3
+        DispatchQueue.main.async {
+            self.isSeeingMRZ = result != nil
+            self.isSeeingGlare = glare
+        }
         guard let result else { return }
 
         guard let decision = votes.add(result) else { return }

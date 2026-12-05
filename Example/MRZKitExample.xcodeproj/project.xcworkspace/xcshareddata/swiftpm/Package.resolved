@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/google/GoogleUtilities.git",
       "state" : {
-        "revision" : "5459ee5603def3db0fe14ca522185f42c48d978e",
-        "version" : "8.1.5"
+        "revision" : "99383563de9881dab42b7e49b684f3a17eff7a8c",
+        "version" : "8.1.6"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/alexandruchis1987/IOSDavaMRZReader",
       "state" : {
-        "revision" : "6ed3f7ab2e82be4d4ae7c1ce17a7f6dd8cc0631e",
-        "version" : "0.9.1"
+        "revision" : "6fc0884e4437962485148c571f0ab9c4d451537c",
+        "version" : "0.9.6"
       }
     },
     {

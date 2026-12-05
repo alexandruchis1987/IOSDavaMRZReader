@@ -66,7 +66,8 @@ struct ScannerView: View {
                 .aspectRatio(1.42, contentMode: .fit) // ID-3 passport page
                 .padding(.horizontal, 20)
                 .animation(.easeInOut(duration: 0.2), value: camera.isSeeingMRZ)
-            Text(camera.isSeeingMRZ ? "Hold steady…" : "Fit the document in the frame.\nThe lines of <<< must be visible.")
+            Text(camera.isSeeingGlare ? "Glare on the document.\nTilt it slightly."
+                : camera.isSeeingMRZ ? "Hold steady…" : "Fit the document in the frame.\nThe lines of <<< must be visible.")
                 .font(.callout.weight(.medium))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.white)

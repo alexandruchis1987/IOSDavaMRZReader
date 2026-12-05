@@ -17,7 +17,7 @@ In a `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/alexandruchis1987/IOSDavaMRZReader", from: "0.9.0"),
+    .package(url: "https://github.com/alexandruchis1987/IOSDavaMRZReader", from: "0.9.6"),
 ],
 targets: [
     .target(name: "YourApp", dependencies: [.product(name: "MRZKit", package: "IOSDavaMRZReader")]),
@@ -134,6 +134,19 @@ What it does:
 
 On a document that reads the same in every frame none of this costs time beyond the third frame. It cannot help when every frame carries the same misreading, which is why names that matter should always be shown to the user.
 
+### Telling the user about glare
+
+A reflection on the machine readable zone is the usual reason a document does not read. `scanWithReport` scans like `scan` and also says whether it saw one:
+
+```swift
+let report = try scanner.scanWithReport(image: image)          // or scanWithReport(pixelBuffer:orientation:)
+if report.glareOnMRZ, report.result?.isValid != true {
+    // "Glare on the document. Tilt it slightly."
+}
+```
+
+`report.result` is what `scan` would have returned. A document can read correctly despite a reflection, so say something only when the result is missing or not valid; on camera frames, wait for a few such frames in a row. For frames, glare is looked for only when the frame did not give a valid reading, and it needs an 8-bit pixel format (the usual 420 bi-planar ones, or BGRA).
+
 The [Example](Example) app has a complete camera screen (`CameraScanner.swift`, `ScannerView.swift`, `FrameVotes.swift`) and a photo picker that you can copy.
 
 ## The result
@@ -149,18 +162,30 @@ The [Example](Example) app has a complete camera screen (`CameraScanner.swift`, 
 | `nationality` | `String` | Three-letter nationality code |
 | `birthDate` | `MRZDate?` | Date of birth; `nil` when unreadable or partly unknown |
 | `sex` | `MRZResult.Sex` | `.male`, `.female` or `.unspecified` |
-| `expiryDate` | `MRZDate?` | Date of expiry |
+| `expiryDate` | `MRZDate?` | Date of expiry; `nil` when unreadable or when the document states none |
+| `hasNoExpiry` | `Bool` | `true` when the document states no date of expiry (the field holds fillers only, as on a permanent residence card) |
 | `optionalData` | `String` | Optional field; a personal number in many countries |
 | `optionalData2` | `String` | Second optional field (TD1 only) |
 | `checks` | `[MRZCheck]` | Each check that was made, and whether it passed |
 | `isValid` | `Bool` | `true` when every check passed |
 | `validCheckCount` | `Int` | How many checks passed |
 | `hasWellFormedNames` | `Bool` | `false` when the name field looks misread |
+| `nameNeedsChecking` | `Bool` | `true` when a name may hold a misread letter; see below |
 | `rawLines` | `[String]` | The MRZ lines as read, after repair |
 
 `MRZDate` has `year`, `month`, `day`, `date` (a `Date` at midnight UTC) and `isoString` (`1987-01-02`). The MRZ holds two-digit years; the SDK resolves the century (a birth date is never in the future; an expiry date is at most 50 years ahead).
 
 Names in an MRZ are transliterated to A–Z and cut off when they do not fit, so they can differ from the printed name. The name field has no check digit: when names matter, show them to the user for confirmation.
+
+`nameNeedsChecking` is a hint for exactly that. Text recognition sometimes reads a filler between two names as a letter, so that `LOPEZ MARTINEZ` comes back as `LOPEZKMARTINEZ`, and every check digit still passes. The flag is set when a word of the names is no known name and holds such a letter (`K`, `C` or `X`). Show a short notice then, such as "Please double-check the name". Three things to know:
+
+- It covers holders of Spanish, French, Italian, British and US nationality; for any other nationality it is always `false`.
+- It is a hint, not a verdict: rare and foreign names set it too (on a few in a hundred correct readings), and many misreadings do not.
+- It is `false` when every word of the names was found printed elsewhere on the page that was scanned, as on a passport's data page.
+
+The list of names travels inside the framework ([sources](THIRD-PARTY-NOTICES.md)). `MRZScanner.canCheckNames` says whether the SDK found it; it always should.
+
+`checks` lists the checks that were made. An identity card whose second line was read without its last character, the overall check digit, is reported without that check when both optional fields are empty: the three other check digits then cover everything on the card.
 
 A result with `isValid == false` is still returned from `scan(image:)` so that you can show a partial reading; do not rely on its fields.
 

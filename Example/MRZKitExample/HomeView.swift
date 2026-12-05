@@ -10,6 +10,8 @@ struct HomeView: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var isReadingPhoto = false
     @State private var message: String?
+    /// The photo last scanned shows a reflection on its MRZ and did not read cleanly.
+    @State private var hadGlare = false
     /// A short notice shown over the result and gone by itself after a few seconds.
     @State private var toast: String?
 
@@ -17,7 +19,7 @@ struct HomeView: View {
         NavigationStack {
             Group {
                 if let result {
-                    ResultView(result: result)
+                    ResultView(result: result, glareOnMRZ: hadGlare)
                 } else {
                     ContentUnavailableView(
                         "No document scanned",
@@ -28,15 +30,6 @@ struct HomeView: View {
             }
             .navigationTitle("MRZ Scanner")
             .safeAreaInset(edge: .bottom) { actions }
-        }
-        .fullScreenCover(isPresented: $isScannerPresented) {
-            ScannerView { scanned, nameWasContested in
-                result = scanned
-                message = nil
-                isScannerPresented = false
-                // The camera frames disagreed on the name: a notice, not an alert.
-                withAnimation { toast = nameWasContested ? "Please double-check the name to make sure it is correct." : nil }
-            }
         }
         .overlay(alignment: .top) {
             if let toast {
@@ -58,6 +51,12 @@ struct HomeView: View {
             guard toast != nil else { return }
             try? await Task.sleep(for: .seconds(5))
             if !Task.isCancelled { withAnimation { toast = nil } }
+        }
+        .fullScreenCover(isPresented: $isScannerPresented) {
+            ScannerView { scanned, nameWasContested in
+                show(scanned, nameWasContested: nameWasContested)
+                isScannerPresented = false
+            }
         }
         .onChange(of: pickedPhoto) { _, item in
             guard let item else { return }
@@ -115,17 +114,31 @@ struct HomeView: View {
         await scan(imageData: data)
     }
 
+    /// Shows a reading, with a notice when its names should be looked at: the SDK's hint that
+    /// they may hold a misread letter, or camera frames that disagreed on them. A notice and
+    /// not an alert, because most of the time the name is fine.
+    private func show(_ scanned: MRZResult, nameWasContested: Bool = false, glare: Bool = false) {
+        result = scanned
+        hadGlare = glare
+        message = nil
+        withAnimation {
+            toast = scanned.nameNeedsChecking || nameWasContested ? "Please double-check the name to make sure it is correct." : nil
+        }
+    }
+
     private func scan(imageData: Data) async {
-        let outcome = await Task.detached(priority: .userInitiated) { () -> Result<MRZResult?, Error> in
+        let outcome = await Task.detached(priority: .userInitiated) { () -> Result<MRZScanReport?, Error> in
             guard let image = HomeView.decode(imageData) else { return .success(nil) }
-            return Result { try MRZScanner().scan(image: image) }
+            return Result { try MRZScanner().scanWithReport(image: image) }
         }.value
         switch outcome {
-        case .success(let scanned?):
-            result = scanned
-            message = nil
-        case .success(nil):
-            message = "No machine readable zone was found in this photo."
+        case .success(let report):
+            guard let scanned = report?.result else {
+                message = "No machine readable zone was found in this photo."
+                return
+            }
+            // A reading that fails its checks under a reflection: say so with the result.
+            show(scanned, glare: report?.glareOnMRZ == true && !scanned.isValid)
         case .failure:
             message = HomeView.licenseProblem(MRZLicense.status) ?? "The photo could not be scanned."
         }

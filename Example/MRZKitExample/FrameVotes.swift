@@ -59,7 +59,9 @@ struct FrameVotes<Reading: Hashable> {
 
     /// Counts one more frame; returns the reading to accept, or nil to go on scanning.
     mutating func add(_ reading: Reading, at now: Date = Date()) -> Decision? {
-        votes[reading, default: 0] += 1
+        // Readings that compare equal may still differ in what takes no part in the comparison
+        // (whether the names were found in print): the latest frame's is the one kept.
+        votes[reading] = (votes.removeValue(forKey: reading) ?? 0) + 1
         guard isClean(reading) else {
             return votes[reading, default: 0] >= otherVotesNeeded ? Decision(reading: reading, nameWasContested: false) : nil
         }
